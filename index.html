@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#111827">
+<title>Non-Veg Day</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,sans-serif;background:#f5f7fb;color:#172033}
+.wrap{max-width:760px;margin:auto;padding:24px 16px}.hero{background:#111827;color:white;border-radius:24px;padding:28px 22px;margin-bottom:18px}
+h1{margin:0 0 8px;font-size:34px}.muted{color:#667085}.hero .muted{color:#cbd5e1}
+.card{background:white;border:1px solid #e6eaf0;border-radius:20px;padding:20px;margin:14px 0;box-shadow:0 8px 24px #1118270b}
+.status{font-size:28px;font-weight:800;margin:4px 0 8px}.allowed{color:#16803c}.blocked{color:#b42318}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}.day{padding:12px;border:1px solid #d9dee8;border-radius:14px;background:#fff;cursor:pointer}.day.on{border-color:#16803c;background:#effcf3}
+button{border:0;border-radius:12px;padding:12px 16px;font-weight:700;cursor:pointer;background:#111827;color:white}button.secondary{background:#eef1f5;color:#172033}
+label{display:flex;align-items:center;gap:10px;margin:12px 0}input[type=time]{padding:9px;border:1px solid #ccd3df;border-radius:10px}
+.notice{background:#fff7e6;border:1px solid #ffd58a;padding:13px;border-radius:14px;font-size:14px}
+@media(max-width:500px){h1{font-size:29px}.grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<section class="hero"><h1>🍗 Non-Veg Day</h1><div class="muted">Your simple daily non-veg reminder calendar.</div></section>
+<div class="card">
+  <div class="muted">Today</div>
+  <div id="today" class="status"></div>
+  <div id="date" class="muted"></div>
+</div>
+<div class="card">
+  <h2>Weekly schedule</h2>
+  <p class="muted">Tap a day to allow or block non-veg.</p>
+  <div id="days" class="grid"></div>
+</div>
+<div class="card">
+  <h2>🔔 Daily reminder</h2>
+  <label>Reminder time <input id="time" type="time" value="10:00"></label>
+  <button id="notify">Enable notifications</button>
+  <button id="test" class="secondary">Test reminder</button>
+  <p class="notice">Browser notifications require permission. A basic website cannot guarantee a notification at 10:00 when the browser/device has completely stopped running the site. For guaranteed scheduled notifications, use a dedicated app or notification backend.</p>
+</div>
+<div class="card">
+  <h2>How it works</h2>
+  <p>Green means non-veg is allowed according to your selected schedule. Red means it is a non-veg-free day. Your schedule is saved on this device.</p>
+</div>
+</div>
+<script>
+const names=["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
+let schedule=JSON.parse(localStorage.getItem("nvSchedule")||'{"0":false,"1":true,"2":true,"3":true,"4":true,"5":true,"6":true}');
+const timeEl=document.getElementById("time");
+timeEl.value=localStorage.getItem("nvTime")||"10:00";
+function save(){localStorage.setItem("nvSchedule",JSON.stringify(schedule));localStorage.setItem("nvTime",timeEl.value);render();}
+function render(){
+ const d=new Date(), allowed=!!schedule[d.getDay()];
+ const t=document.getElementById("today");
+ t.textContent=allowed?"🍗 Non-veg is allowed today":"🌱 Non-veg-free day";
+ t.className="status "+(allowed?"allowed":"blocked");
+ document.getElementById("date").textContent=d.toLocaleDateString(undefined,{weekday:"long",day:"numeric",month:"long",year:"numeric"});
+ document.getElementById("days").innerHTML=names.map((n,i)=>`<button class="day ${schedule[i]?'on':''}" data-day="${i}">${n}<br><small>${schedule[i]?'Allowed':'No non-veg'}</small></button>`).join("");
+ document.querySelectorAll("[data-day]").forEach(b=>b.onclick=()=>{let i=b.dataset.day;schedule[i]=!schedule[i];save()});
+}
+document.getElementById("notify").onclick=async()=>{
+ if(!("Notification" in window)){alert("Notifications are not supported by this browser.");return}
+ const p=await Notification.requestPermission();
+ if(p==="granted") new Notification("Non-Veg Day",{body:"Daily reminders are enabled. Keep this site available for browser-based reminders."});
+};
+document.getElementById("test").onclick=()=>{
+ if("Notification" in window && Notification.permission==="granted"){
+   const d=new Date(), allowed=!!schedule[d.getDay()];
+   new Notification("🍗 Non-Veg Day",{body:allowed?"Non-veg is allowed today.":"Today is a non-veg-free day."});
+ }else alert("First tap “Enable notifications” and allow notifications.");
+};
+timeEl.onchange=save; render();
+</script>
+</body></html>
